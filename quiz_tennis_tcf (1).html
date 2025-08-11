@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz: Tennis-Geschichte & TCFallersleben</title>
+  <style>
+    :root{
+      --bg: #0f172a;          /* slate-900 */
+      --card: #111827;        /* gray-900 */
+      --muted: #94a3b8;       /* slate-400 */
+      --txt: #e5e7eb;         /* gray-200 */
+      --accent: #22d3ee;      /* cyan-400 */
+      --accent-2: #a78bfa;    /* violet-400 */
+      --accent-3: #f472b6;    /* pink-400 */
+      --good: #34d399;        /* emerald-400 */
+      --bad: #f87171;         /* red-400 */
+      --warn: #fbbf24;        /* amber-400 */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui,-apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 80% -10%, #1e293b 0%, var(--bg) 40%),
+                  radial-gradient(900px 500px at -10% 10%, #0ea5e9 0%, transparent 40%),
+                  radial-gradient(600px 400px at 110% 80%, #8b5cf6 0%, transparent 45%),
+                  var(--bg);
+      color:var(--txt);
+      line-height:1.45;
+    }
+    header{
+      position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(90deg, rgba(34,211,238,0.25), rgba(167,139,250,0.25));
+      backdrop-filter: blur(6px);
+      padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .wrap{max-width:1000px; margin:0 auto; padding:16px}
+    h1{margin:6px 0 2px; font-size:clamp(1.2rem, 3.5vw, 2rem)}
+    .sub{color:var(--muted); font-size:0.95rem}
+
+    .toolbar{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px
+    }
+    .btn{
+      border:none; padding:12px 16px; border-radius:16px; font-weight:600;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color:#0b1220; cursor:pointer; transition: transform .05s ease, filter .2s;
+      box-shadow: 0 8px 24px rgba(34,211,238,.27);
+    }
+    .btn:hover{filter:brightness(1.05)}
+    .btn:active{transform:scale(.98)}
+    .btn.secondary{
+      background: linear-gradient(135deg, #334155, #1f2937);
+      color: var(--txt);
+      box-shadow:none; border:1px solid rgba(255,255,255,0.08)
+    }
+    .btn.warn{
+      background: linear-gradient(135deg, var(--warn), #fb7185);
+      color:#1f2937;
+      box-shadow: 0 8px 24px rgba(251,191,36,.25)
+    }
+
+    .grid{
+      display:grid; gap:14px; margin-top:14px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.06);
+      border-radius:20px; padding:16px; box-shadow: 0 8px 28px rgba(0,0,0,.25);
+    }
+    .badge{font-size:.75rem; color:#0b1220; padding:4px 10px; border-radius:999px; font-weight:700; letter-spacing:.3px; display:inline-block}
+    .badge.hist{background:linear-gradient(135deg, var(--accent), var(--accent-2))}
+    .badge.club{background:linear-gradient(135deg, var(--accent-3), var(--accent-2))}
+
+    .q{margin:8px 0 10px; font-weight:700}
+    .options{display:flex; flex-direction:column; gap:8px}
+    .opt{display:flex; gap:8px; align-items:flex-start; padding:10px 12px; border-radius:14px; border:1px solid rgba(255,255,255,0.08); cursor:pointer}
+    .opt input{margin-top:3px}
+
+    .hidden{display:none}
+    .answer{margin-top:8px; font-size:.95rem; padding:10px 12px; border-left:3px solid var(--accent); background:rgba(34,211,238,0.09); border-radius:10px}
+    .answer.correct{border-left-color:var(--good); background:rgba(52,211,153,.12)}
+
+    .score{
+      margin-top:14px; padding:12px 16px; border-radius:16px; background: linear-gradient(135deg, rgba(34,197,94,.18), rgba(59,130,246,.18));
+      border:1px solid rgba(255,255,255,0.08)
+    }
+    .footer{opacity:.7; text-align:center; margin:24px 0 40px; font-size:.9rem}
+
+    /* Mobile taps */
+    @media(hover:none){ .opt:active{background:rgba(255,255,255,0.05)} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Quiz: Tennis-Geschichte & TCFallersleben</h1>
+      <p class="sub">28 Fragen · mobilfreundlich · farbenfroh · Lösungen auf Knopfdruck · Neustart möglich</p>
+      <div class="toolbar">
+        <button class="btn" id="btnCheck">Ergebnis prüfen</button>
+        <button class="btn secondary" id="btnShow">Lösungen anzeigen</button>
+        <button class="btn warn" id="btnReset">Neustart</button>
+        <span id="progress" class="sub" aria-live="polite"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="quiz" class="grid" aria-live="polite"></div>
+    <div id="score" class="score hidden" role="status"></div>
+    <p class="footer">Tipp: Du kannst erst alles beantworten und dann die Lösungen einblenden.</p>
+  </main>
+
+  <script>
+  const QUESTIONS = [
+    // 25 Fragen – Tennis-Geschichte
+    {cat:'hist', q:'Welches Turnier gilt als das älteste Tennisturnier der Welt?', a:['US Open','Australian Open','Wimbledon','French Open'], c:2, explain:'Wimbledon wurde erstmals 1877 ausgetragen.'},
+    {cat:'hist', q:'Seit welchem Jahr begann die sogenannte Open Era (Profis dürfen bei Grand Slams starten)?', a:['1958','1968','1978','1988'], c:1, explain:'Die Open Era startete 1968.'},
+    {cat:'hist', q:'Auf welchem Belag werden die French Open gespielt?', a:['Rasen','Hartplatz','Asche/Sand','Teppich'], c:2, explain:'In Roland Garros wird auf Sand/Asche gespielt.'},
+    {cat:'hist', q:'Wie viele Turniere umfasst der „Grand Slam“ im Tennis?', a:['3','4','5','6'], c:1, explain:'Grand Slam = Australian Open, French Open, Wimbledon, US Open.'},
+    {cat:'hist', q:'Wann wurde der Tie-Break erstmals bei einem Grand Slam eingesetzt (US Open)?', a:['1960','1966','1970','1976'], c:2, explain:'Der Tie-Break wurde 1970 bei den US Open eingeführt.'},
+    {cat:'hist', q:'Wer prägte die Tie-Break-Idee maßgeblich?', a:['Billie Jean King','James Van Alen','Rod Laver','René Lacoste'], c:1, explain:'Der Amerikaner James Van Alen.'},
+    {cat:'hist', q:'Wie heißt der traditionsreiche Nationenwettbewerb der Herren?', a:['Hopman Cup','Laver Cup','Davis Cup','United Cup'], c:2, explain:'Der Davis Cup existiert seit 1900.'},
+    {cat:'hist', q:'Wie hieß der Fed Cup seit 2020/21 offiziell?', a:['Billie Jean King Cup','Women’s World Cup','Suzanne Lenglen Cup','Lady Cup'], c:0, explain:'Zum Ehren von Billie Jean King wurde umbenannt.'},
+    {cat:'hist', q:'Wann wurden die ATP-Computer-Ranglisten eingeführt?', a:['1968','1973','1983','1990'], c:1, explain:'Die ersten offiziellen ATP-Computer-Rankings gab es 1973.'},
+    {cat:'hist', q:'In welchem Jahr wurde die WTA gegründet?', a:['1963','1970','1973','1980'], c:2, explain:'Die Women’s Tennis Association wurde 1973 gegründet.'},
+    {cat:'hist', q:'Welche Spielerin gewann 1988 den „Golden Slam“ (alle 4 Majors + Olympia)?', a:['Martina Navratilova','Steffi Graf','Chris Evert','Monica Seles'], c:1, explain:'Steffi Graf schaffte 1988 den Golden Slam.'},
+    {cat:'hist', q:'Wer gewann als erster Spieler zweimal den Kalender-Grand-Slam in der Open Era?', a:['Novak Djokovic','Rod Laver','Ken Rosewall','Björn Borg'], c:1, explain:'Rod Laver gelang der Kalender-Grand-Slam 1962 und 1969 (zweiter in der Open Era).'},
+    {cat:'hist', q:'Wann kehrte Tennis als Medaillensport endgültig ins olympische Programm zurück?', a:['1968','1972','1988','1992'], c:2, explain:'Seit Seoul 1988 wieder reguläre Medaillensportart.'},
+    {cat:'hist', q:'Welche Bälle führte Wimbledon aus TV-Gründen 1986 ein?', a:['Weiße Bälle','Gelbe Bälle','Schwarze Bälle','Orange Bälle'], c:1, explain:'Gelbe Bälle sind im TV besser sichtbar; Wimbledon übernahm sie 1986.'},
+    {cat:'hist', q:'Welche Spielerin hält den Rekord mit 9 Einzeltiteln in Wimbledon?', a:['Serena Williams','Martina Navratilova','Steffi Graf','Billie Jean King'], c:1, explain:'Martina Navratilova gewann 9-mal Wimbledon im Einzel.'},
+    {cat:'hist', q:'In welchem Jahr erhielt das Centre Court in Wimbledon sein schließbares Dach?', a:['2001','2005','2009','2013'], c:2, explain:'Das erste schließbare Dach eröffnete 2009.'},
+    {cat:'hist', q:'Wer war die erste schwarze Grand-Slam-Siegerin im Einzel?', a:['Serena Williams','Zina Garrison','Althea Gibson','Naomi Osaka'], c:2, explain:'Althea Gibson gewann 1956 die French Championships.'},
+    {cat:'hist', q:'Wie heißt der große Herren-Teamwettbewerb zu Ehren einer Legende seit 2017 (Europa vs. Welt)?', a:['Hopman Cup','Laver Cup','United Cup','ATP Cup'], c:1, explain:'Der Laver Cup ehrt Rod Laver.'},
+    {cat:'hist', q:'Welches Major findet seit 1988 im Melbourne Park statt?', a:['US Open','Australian Open','French Open','Keines'], c:1, explain:'Die Australian Open zogen 1988 nach Melbourne Park (Hartplatz).'},
+    {cat:'hist', q:'Welches war das längste Match der Tennisgeschichte bei Wimbledon 2010?', a:['Federer vs Nadal','Isner vs Mahut','Djokovic vs Wawrinka','Murray vs Tsonga'], c:1, explain:'John Isner besiegte Nicolas Mahut nach 11 Std. 5 Min.'},
+    {cat:'hist', q:'Welches Material setzte sich in den 1980ern bei Schlägern durch?', a:['Holz','Aluminium','Graphit/Composite','Stahl'], c:2, explain:'Graphit-Composite-Schläger lösten Holz weitgehend ab.'},
+    {cat:'hist', q:'Wie heißt die offizielle Video-Review-Technologie im Tennis?', a:['Eagle Eye','Hawk-Eye','Falcon Cam','LineCheck'], c:1, explain:'Hawk-Eye wird seit Mitte 2000er eingesetzt.'},
+    {cat:'hist', q:'Welches Jahr gilt als Eröffnung des Roland-Garros-Stadions?', a:['1914','1928','1939','1946'], c:1, explain:'Roland Garros wurde 1928 für den Davis Cup eröffnet.'},
+    {cat:'hist', q:'Welche vier Länder brachten die „Vier Musketiere“ hervor (u.a. Lacoste, Cochet)?', a:['Australien','Frankreich','USA','Schweden'], c:1, explain:'Die „Vier Musketiere“ waren französische Stars der 1920er/30er.'},
+    {cat:'hist', q:'Wie heißt der Mixed-Teamwettbewerb, der 1989 startete und 2023 wiederbelebt wurde?', a:['Hopman Cup','United Cup','World Team Cup','Lever Cup'], c:0, explain:'Der Hopman Cup wurde 2023 als Einladungsevent neu aufgelegt.'},
+
+    // 3 Fragen – TCFallersleben (Club)
+    {cat:'club', q:'In welchem Jahr wurde der TC Fallersleben gegründet?', a:['1962','1972','1982','1992'], c:1, explain:'Der TC Fallersleben wurde 1972 gegründet.'},
+    {cat:'club', q:'Wie viele Außenplätze hat der TC Fallersleben?', a:['6','7','8','9'], c:3, explain:'Der Club verfügt über 9 Außenplätze.'},
+    {cat:'club', q:'Wann findet das Sommerfest des TC Fallersleben statt?', a:['06.09','01.05','15.07','31.10'], c:0, explain:'Sommerfest am 06.09.'}
+  ];
+
+  const quizEl = document.getElementById('quiz');
+  const scoreEl = document.getElementById('score');
+  const progressEl = document.getElementById('progress');
+  const btnCheck = document.getElementById('btnCheck');
+  const btnShow = document.getElementById('btnShow');
+  const btnReset = document.getElementById('btnReset');
+
+  function render(){
+    quizEl.innerHTML = '';
+    QUESTIONS.forEach((item, idx)=>{
+      const card = document.createElement('section');
+      card.className = 'card';
+
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (item.cat==='hist'?'hist':'club');
+      badge.textContent = item.cat==='hist' ? 'Tennis-Geschichte' : 'TCFallersleben';
+
+      const title = document.createElement('div');
+      title.className = 'q';
+      title.innerHTML = (idx+1)+'. '+item.q;
+
+      const opts = document.createElement('div');
+      opts.className = 'options';
+
+      item.a.forEach((txt, i)=>{
+        const label = document.createElement('label');
+        label.className = 'opt';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'q'+idx;
+        input.value = i;
+        input.setAttribute('aria-labelledby', 'q'+idx+'o'+i);
+        const span = document.createElement('span');
+        span.id = 'q'+idx+'o'+i;
+        span.textContent = txt;
+        label.appendChild(input);
+        label.appendChild(span);
+        opts.appendChild(label);
+      });
+
+      const ans = document.createElement('div');
+      ans.className = 'answer hidden';
+      ans.id = 'ans'+idx;
+      ans.innerHTML = '<strong>Lösung:</strong> '+ item.a[item.c] + ' — ' + item.explain;
+
+      card.appendChild(badge);
+      card.appendChild(title);
+      card.appendChild(opts);
+      card.appendChild(ans);
+      quizEl.appendChild(card);
+    });
+    updateProgress();
+  }
+
+  function getSelections(){
+    return QUESTIONS.map((_, idx)=>{
+      const sel = document.querySelector('input[name="q'+idx+'"]:checked');
+      return sel ? Number(sel.value) : null;
+    });
+  }
+
+  function updateProgress(){
+    const sels = getSelections();
+    const answered = sels.filter(v=>v!==null).length;
+    progressEl.textContent = answered + ' / ' + QUESTIONS.length + ' beantwortet';
+  }
+
+  document.addEventListener('change', (e)=>{
+    if(e.target && e.target.matches('input[type="radio"]')) updateProgress();
+  });
+
+  btnCheck.addEventListener('click', ()=>{
+    const sels = getSelections();
+    let correct = 0;
+    sels.forEach((v, idx)=>{
+      const cards = document.getElementsByName('q'+idx);
+      cards.forEach(inp=>{
+        const wrap = inp.parentElement;
+        wrap.style.outline = '';
+        wrap.style.borderColor = 'rgba(255,255,255,0.08)';
+      });
+      if(v===QUESTIONS[idx].c){
+        correct++;
+        const correctInput = document.querySelector('input[name="q'+idx+'"][value="'+v+'"]').parentElement;
+        correctInput.style.borderColor = 'rgba(52,211,153,.9)';
+        correctInput.style.outline = '2px solid rgba(52,211,153,.35)';
+      } else if(v!==null){
+        const wrongInput = document.querySelector('input[name="q'+idx+'"][value="'+v+'"]').parentElement;
+        wrongInput.style.borderColor = 'rgba(248,113,113,.9)';
+        wrongInput.style.outline = '2px solid rgba(248,113,113,.35)';
+      }
+    });
+    scoreEl.classList.remove('hidden');
+    scoreEl.innerHTML = `✅ Du hast ${correct} von ${QUESTIONS.length} richtig.`;
+    scoreEl.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+
+  btnShow.addEventListener('click', ()=>{
+    document.querySelectorAll('.answer').forEach((el, idx)=>{
+      el.classList.remove('hidden');
+      el.classList.add('correct');
+    });
+  });
+
+  btnReset.addEventListener('click', ()=>{
+    document.querySelectorAll('input[type="radio"]').forEach(r=>{r.checked=false; r.parentElement.style.outline=''; r.parentElement.style.borderColor='rgba(255,255,255,0.08)';});
+    document.querySelectorAll('.answer').forEach(a=>a.classList.add('hidden'));
+    scoreEl.classList.add('hidden');
+    scoreEl.innerHTML='';
+    updateProgress();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  render();
+  </script>
+</body>
+</html>
